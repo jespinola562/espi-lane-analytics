@@ -1,0 +1,107 @@
+{
+  "_note": "ASSUMPTIONS - every value here must be confirmed against real Sunnybrook statuses, equipment names and charge types.",
+  "required": {
+    "shipments": [
+      "shipment_id",
+      "customer_id",
+      "customer_name",
+      "status",
+      "delivery_date",
+      "equipment",
+      "origin_city",
+      "origin_state",
+      "dest_city",
+      "dest_state",
+      "weight",
+      "weight_unit",
+      "cases",
+      "pallets"
+    ],
+    "invoices": [
+      "invoice_id",
+      "line_id",
+      "shipment_id",
+      "status",
+      "post_date",
+      "type",
+      "amount",
+      "currency",
+      "credit_applies_to"
+    ],
+    "stops": [
+      "shipment_id",
+      "seq",
+      "type",
+      "city",
+      "state"
+    ]
+  },
+  "statusMap": {
+    "delivered": "delivered",
+    "completed": "delivered",
+    "canceled": "canceled",
+    "cancelled": "canceled",
+    "void": "canceled",
+    "voided": "canceled",
+    "booked": "open",
+    "in_transit": "open",
+    "dispatched": "open"
+  },
+  "equipmentMap": {
+    "reefer": "reefer",
+    "refrigerated": "reefer",
+    "dry_van": "dry_van",
+    "dry van": "dry_van",
+    "van": "dry_van",
+    "flatbed": "flatbed",
+    "van-liftgate": "dry_van"
+  },
+  "chargeTypeMap": {
+    "linehaul": "linehaul",
+    "fuel": "fuel",
+    "fuel_surcharge": "fuel",
+    "accessorial": "accessorial",
+    "detention": "accessorial",
+    "lumper": "accessorial",
+    "tax": "tax",
+    "sales_tax": "tax",
+    "credit": "credit",
+    "line haul": "linehaul",
+    "fuel surcharge": "fuel"
+  },
+  "creditAppliesToMap": {
+    "linehaul": "linehaul",
+    "fuel": "fuel",
+    "fuel_surcharge": "fuel",
+    "accessorial": "accessorial"
+  },
+  "weightToLbs": {
+    "lb": 1,
+    "lbs": 1,
+    "kg": 2.20462262,
+    "ton": 2000
+  },
+  "postedStatuses": [
+    "posted"
+  ],
+  "cityAliases": {
+    "SAC|CA": "Sacramento|CA",
+    "S BERNARDINO|CA": "San Bernardino|CA",
+    "LA|CA": "Los Angeles|CA"
+  },
+  "sunnybrookFieldPaths": {
+    "_status": "Verified against a real /public-api/v2/shipment sample, 2026-12-03",
+    "shipmentId": "shipmentDetails.shipmentId",
+    "customerId": "customer.customerInfo.customerId",
+    "customerName": "customer.customerInfo.customerName",
+    "status": "shipmentDetails.status",
+    "deliveryDate": "stops[last Receiver].arrivedAtReceiverAt (fallback mustDeliverDate)",
+    "equipment": "shipmentDetails.equipmentType",
+    "stops": "stops[].location.{locationCity,locationState,locationPostalCode,latitude,longitude}",
+    "weight": "shipmentDetails.weight + weightUOM",
+    "cases": "shipmentDetails.pieces (confirmed by ESPI: Pieces = cases)",
+    "pallets": "shipmentDetails.palletCount",
+    "customerCharges": "customerFinancialRates[].{rateTypeName,total}",
+    "customerInvoices": "customerInvoiceDocuments[].{id,status,total,sentAt,paidAt,accountingAdjustments}"
+  }
+}

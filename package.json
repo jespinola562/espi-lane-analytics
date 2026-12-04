@@ -1,0 +1,13 @@
+{
+  "name": "espi-lane-analytics",
+  "version": "0.1.0",
+  "description": "ESPI Freight - Sunnybrook lane analytics dashboard and PowerPoint export (read-only)",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/report.test.js",
+    "sample-deck": "node src/make-sample-deck.js"
+  },
+  "dependencies": { "jszip": "^3.10.1", "pptxgenjs": "^3.12.0", "sharp": "^0.33.0" },
+  "engines": { "node": ">=18" }
+}

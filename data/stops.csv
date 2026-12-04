@@ -1,0 +1,4 @@
+shipment_id,seq,type,city,state,zip
+S-1007,1,pickup,Sacramento,CA,95815
+S-1007,2,delivery,Fresno,CA,93725
+S-1007,3,delivery,Los Angeles,CA,90058

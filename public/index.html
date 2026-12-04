@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESPI Freight — Lane analytics</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1f2933;--mut:#5b6770;--rule:#d5dce2;--navy:#0b2545;--org:#e8731a;--land:#f7f4ec;--sea:#dce6ee;--warn:#b42318;--ok:#067647}
+@media (prefers-color-scheme:dark){:root{--bg:#10161c;--card:#18212a;--ink:#e6ebef;--mut:#9aa7b2;--rule:#2b3742;--navy:#8fb4e8;--land:#27323c;--sea:#18222b;--warn:#f97066;--ok:#47cd89}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,Calibri,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:3px solid var(--org)}
+h1{font-size:17px;margin:0;color:var(--navy)}.pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--rule)}.pill.sample{background:#fee4e2;color:var(--warn)}
+main{padding:12px 16px;max-width:1500px;margin:auto}.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px;margin-bottom:12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px}
+select,input,button{font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--card);color:var(--ink)}
+button.primary{background:var(--org);border-color:var(--org);color:#fff;font-weight:600;cursor:pointer}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:10px}
+.kpi small{color:var(--mut);display:block}.kpi b{font-size:21px;color:var(--navy)}.kpi.hero{background:var(--navy)}.kpi.hero small,.kpi.hero b{color:#fff}@media (prefers-color-scheme:dark){.kpi.hero small,.kpi.hero b{color:#10161c}}
+.grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(480px,1.7fr);gap:12px}@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 7px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th{cursor:pointer;color:var(--mut);position:sticky;top:0;background:var(--card)}td:nth-child(2),th:nth-child(2),td.l,th.l{text-align:left}tr.sel{background:rgba(232,115,26,.15)}tbody tr{cursor:pointer}
+.scroll{max-height:340px;overflow:auto}.mut{color:var(--mut)}.warn{color:var(--warn)}.note{font-size:12px;color:var(--mut)}svg text{font:10px system-ui;fill:var(--ink)}
+dialog{max-width:900px;width:92vw;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink)}details summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;font-size:12px}
+</style></head><body>
+<header><h1>ESPI Freight — Sunnybrook lane analytics</h1><span id="src" class="pill"></span><span id="snap" class="note"></span><span id="refresh" class="note"></span><span style="flex:1"></span><span class="note">Read-only · no TMS writes</span></header>
+<main>
+<div class="card filters">
+ <label>Customer<select id="customer"></select></label>
+ <label>Delivered from<input type="date" id="from"></label><label>Delivered to<input type="date" id="to"></label>
+ <label>Equipment<select id="equipment"><option value="all">All</option></select></label>
+ <label>Origin<select id="origin"></select></label><label>Destination<select id="dest"></select></label>
+ <label>Cost basis<select id="basis"><option value="allin">All-in (linehaul + fuel + accessorial − credits)</option><option value="linehaul">Linehaul only</option></select></label>
+ <button id="preview">Preview deck</button><button id="dl" class="primary">Download PowerPoint</button>
+</div>
+<div id="msg" class="warn note"></div>
+<div class="kpis" id="kpis"></div>
+<div class="note" id="kpinote" style="margin:6px 2px 12px"></div>
+<div class="grid">
+ <div class="card"><b>Lane map</b> <span class="note">(city centroids, directional; width = eligible cases)</span><svg id="map" viewBox="0 0 560 380" width="100%" role="img" aria-label="Lane map"></svg><div class="note" id="unm"></div></div>
+ <div class="card"><b>Lanes</b> <span class="note">click a row for shipments; click a header to sort</span>
+  <div class="scroll"><table id="lanes"><thead></thead><tbody></tbody></table></div></div>
+</div>
+<div class="card" id="drill" hidden><b id="dtitle"></b><div class="scroll"><table id="ship"></table></div></div>
+<div class="grid">
+ <div class="card"><details><summary>Data mapping &amp; quality (internal)</summary><div id="mapping"></div></details></div>
+ <div class="card"><details><summary>CSV import (same validation as API)</summary>
+  <p class="note">Import shipments, stops, invoice lines or a location gazetteer. First real import replaces the sample fixtures.</p>
+  <label>File type<select id="ikind"><option>shipments</option><option>invoices</option><option>stops</option><option>locations</option></select></label>
+  <input type="file" id="ifile" accept=".csv"> <button id="ibtn">Import</button> <button id="isample">Reload sample data</button><pre id="iout"></pre></details></div>
+</div>
+</main>
+<dialog id="dlg"><div style="display:flex;justify-content:space-between"><b>Deck preview — exactly what the PowerPoint will contain</b><button onclick="dlg.close()">Close</button></div><div id="pv"></div></dialog>
+<script>
+const $=id=>document.getElementById(id), api=(u,o)=>fetch(u,o).then(r=>r.json());
+const $c=c=>c==null?'—':(c<0?'-$':'$')+(Math.abs(c)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cpc=v=>v==null?'Unavailable':'$'+v.toFixed(2), n0=v=>Math.round(v).toLocaleString('en-US');
+const qs=q=>q.known===0?'—':n0(q.sum)+((q.missing||q.invalid)?'*':'');
+let R=null,GEO=null,sort={k:'no',d:1},sel=null;
+const EQ={reefer:'Reefer',dry_van:'Dry van',flatbed:'Flatbed'};
+function params(skipLane){const p=new URLSearchParams({customer:$('customer').value,from:$('from').value,to:$('to').value,equipment:$('equipment').value,basis:$('basis').value});
+  if(!skipLane){p.set('origin',$('origin').value);p.set('dest',$('dest').value)}return p}
+async function init(){const m=await api('/api/meta');GEO=await api('/api/geo');
+ const li=m.lastImport;$('refresh').innerHTML=m.source==='sample'?'':(li?`· Last data push: ${new Date(li.at).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'})} PT (${li.kind}: ${li.imported} saved, <span class="${li.rejected&&li.rejected.length?'warn':''}">${(li.rejected||[]).length} rejected</span>)`:'· <span class="warn">No data received yet</span>');
+ $('src').textContent=m.source==='sample'?'SAMPLE DATA (fictional)':m.source==='csv-import'?'CSV import':'Live: Sunnybrook';$('src').className='pill '+(m.source==='sample'?'sample':'');
+ $('customer').innerHTML='<option value="">All customers (internal view)</option>'+m.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+ if(m.customers[0])$('customer').value=m.customers[0].id;
+ $('equipment').innerHTML='<option value="all">All</option>'+m.equipment.map(e=>`<option value="${e}">${EQ[e]||e}</option>`).join('');
+ $('from').value=m.dates[0]||'';$('to').value=m.dates[1]||'';await load()}
+async function load(){
+ const base=await api('/api/report?'+params(true));
+ const fill=(id,vals)=>{const cur=$(id).value;$(id).innerHTML='<option value="">All</option>'+[...new Set(vals)].sort().map(v=>`<option>${v}</option>`).join('');if([...$(id).options].some(o=>o.value===cur))$(id).value=cur};
+ fill('origin',base.lanes.map(l=>l.origin));fill('dest',base.lanes.map(l=>l.dest));
+ R=await api('/api/report?'+params());render()}
+function render(){const T=R.totals,I=R.internal;
+ $('snap').textContent='Snapshot '+new Date(R.snapshotAt).toLocaleString('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'})+' PT · delivery dates, America/Los_Angeles';
+ const K=[['Shipments (billed)',n0(T.shipments)],['Billed freight',$c(T.billedCents)],['Eligible billed (per-case basis)',$c(T.eligibleCents)],['Weight (lb)',qs(T.lbs)],['Cases',qs(T.cases)],['Pallets',qs(T.pallets)],['$ / case',cpc(T.cpc),1],['$ / pallet',cpc(T.perPallet)],['$ / lb',T.perLb==null?'Unavailable':'$'+T.perLb.toFixed(3)]];
+ $('kpis').innerHTML=K.map(([a,b,h])=>`<div class="kpi ${h?'hero':''}"><small>${a}</small><b>${b}</b></div>`).join('');
+ $('kpinote').innerHTML=`Case coverage: ${T.eligibleShipments} of ${T.shipments} billed shipments eligible · ${$c(T.excludedCents)} billed freight excluded from per-case basis · <b>Internal:</b> ${I.pendingBilling} deliverable-but-unbilled load(s) (pending billing, not in KPIs), ${I.flagged} flagged for reconciliation, ${I.excluded.canceled} canceled/void ignored. * = incomplete sum (some shipments missing the quantity).`;
+ $('msg').textContent=R.filters.customerId?'':'Internal all-customer view — the PowerPoint export requires a single customer.';
+ const cols=[['no','#'],['lane','Lane'],['equipment','Equip.'],['shipments','Ship.'],['cpc','$/case'],['billedCents','Billed'],['eligibleCents','Eligible'],['cases','Cases'],['lbs','Lbs'],['pallets','Pallets'],['pending','Pend/Flag']];
+ const val=(l,k)=>k==='lane'?l.origin+l.dest:k==='lbs'||k==='cases'||k==='pallets'?l[k].sum:k==='cpc'?(l.cpc??-1):l[k];
+ $('lanes').tHead.innerHTML='<tr>'+cols.map(([k,t])=>`<th data-k="${k}">${t}${sort.k===k?(sort.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+ [...$('lanes').tHead.querySelectorAll('th')].forEach(th=>th.onclick=()=>{sort={k:th.dataset.k,d:sort.k===th.dataset.k?-sort.d:-1};render()});
+ const rows=[...R.lanes].sort((a,b)=>{const x=val(a,sort.k),y=val(b,sort.k);return (x<y?-1:x>y?1:0)*sort.d});
+ $('lanes').tBodies[0].innerHTML=rows.map(l=>`<tr data-k="${l.key}" class="${sel===l.key?'sel':''}"><td>${l.no}</td><td>${l.origin} → ${l.dest}${l.multiStop?' <span class="mut">(multi-stop)</span>':''}</td><td>${EQ[l.equipment]||l.equipment}</td><td>${l.shipments}</td><td><b>${cpc(l.cpc)}</b></td><td>${$c(l.billedCents)}</td><td>${$c(l.eligibleCents)}</td><td>${qs(l.cases)}</td><td>${qs(l.lbs)}</td><td>${qs(l.pallets)}</td><td>${l.pending}/${l.flagged}</td></tr>`).join('');
+ [...$('lanes').tBodies[0].rows].forEach(r=>r.onclick=()=>{sel=r.dataset.k;render();drill()});
+ map();drill();mapping()}
+function drill(){const l=R.lanes.find(x=>x.key===sel);$('drill').hidden=!l;if(!l)return;
+ $('dtitle').textContent=`Lane ${l.no}: ${l.origin} → ${l.dest} (${EQ[l.equipment]||l.equipment})`;
+ const rs=R.shipments.filter(s=>l.shipmentIds.includes(s.id));
+ $('ship').innerHTML='<tr><th class="l">Shipment</th><th>Delivered</th><th>Lbs</th><th>Cases</th><th>Pallets</th><th>Net billed</th><th class="l">Billing</th><th class="l">Eligibility / reason</th><th class="l">ZIP</th><th class="l">Stops</th></tr>'+
+ rs.map(s=>{const f=x=>x.state==='unknown'?'<span class="warn">unknown</span>':x.state==='invalid'?'<span class="warn">invalid</span>':n0(x.v);
+  return `<tr style="cursor:default"><td class="l">${s.id}</td><td>${s.date}</td><td>${f(s.lbs)}</td><td>${f(s.cases)}</td><td>${f(s.pallets)}</td><td>${s.billing.state==='pending'?'—':$c(s.billing.net)}</td><td class="l">${s.billing.state}</td><td class="l ${s.eligible?'':'warn'}">${s.eligible?'eligible':s.reason}</td><td class="l">${s.originZip}→${s.destZip}</td><td class="l">${s.stops?s.stops.map(t=>t.seq+':'+t.city).join(' › '):''}</td></tr>`}).join('')}
+function map(){const svg=$('map'),W=560,H=380,ls=R.lanes.filter(l=>l.oc&&l.dc);const un=R.unmatched;$('unm').textContent=un.length?'Unmatched locations (lanes omitted from map): '+un.join('; '):'';
+ if(!ls.length){svg.innerHTML='<text x="20" y="40">No mapped lanes</text>';return}
+ const pts=ls.flatMap(l=>[l.oc,l.dc]);let lo=Math.min(...pts.map(p=>p.lon))-1.5,hi=Math.max(...pts.map(p=>p.lon))+3.5,a=Math.min(...pts.map(p=>p.lat))-1.2,b=Math.max(...pts.map(p=>p.lat))+1.2;
+ const k=Math.cos((a+b)/2*Math.PI/180),s=Math.min(W/((hi-lo)*k),H/(b-a)),ox=(W-(hi-lo)*k*s)/2,oy=(H-(b-a)*s)/2,X=o=>ox+(o-lo)*k*s,Y=t=>oy+(b-t)*s;
+ let d='';for(const f of GEO.features){const P=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;for(const poly of P)for(const ring of poly){let any=false;const q=ring.map(([x,y])=>{const px=X(x),py=Y(y);if(px>-30&&px<W+30&&py>-30&&py<H+30)any=true;return px.toFixed(1)+','+py.toFixed(1)});if(any)d+='M'+q.join('L')+'Z'}}
+ const mx=Math.max(1,...ls.map(l=>l.eligibleCases));
+ svg.innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d6fa5"/></marker></defs><rect width="${W}" height="${H}" fill="var(--sea)"/><path d="${d}" fill="var(--land)" stroke="#9aa7b2" stroke-width=".6"/>`+
+ ls.map((l,i)=>{let x1=X(l.oc.lon),y1=Y(l.oc.lat),x2=X(l.dc.lon),y2=Y(l.dc.lat);const dx=x2-x1,dy=y2-y1,n=Math.hypot(dx,dy)||1,o=(l.origin<l.dest?3:-3);x1+=-dy/n*o;x2+=-dy/n*o;y1+=dx/n*o;y2+=dx/n*o;const t=.3+.13*(i%5);
+  return `<g class="lane" data-k="${l.key}" style="cursor:pointer"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${l.equipment==='reefer'?'#1d6fa5':'#e8731a'}" stroke-width="${1+5*l.eligibleCases/mx}" marker-end="url(#ar)" opacity=".85"><title>${l.origin} → ${l.dest}: ${cpc(l.cpc)}/case</title></line><circle cx="${x1+dx*t}" cy="${y1+dy*t}" r="8" fill="#0b2545" stroke="#fff"/><text x="${x1+dx*t}" y="${y1+dy*t+3}" text-anchor="middle" style="fill:#fff">${l.no}</text></g>`}).join('')+
+ [...new Map(ls.flatMap(l=>[[l.origin,l.oc],[l.dest,l.dc]])).entries()].map(([n,p])=>`<circle cx="${X(p.lon)}" cy="${Y(p.lat)}" r="3"/><text x="${X(p.lon)+5}" y="${Y(p.lat)-5}">${n.split(',')[0]}</text>`).join('');
+ svg.querySelectorAll('.lane').forEach(g=>g.onclick=()=>{sel=g.dataset.k;render()})}
+async function mapping(){const m=await api('/api/mapping'),u=m.unmappedValues;
+ $('mapping').innerHTML=`<p class="note">${m.assumptions}</p><p>Loaded: ${m.counts.shipments} shipments, ${m.counts.invoiceLines} invoice lines, ${m.counts.multiStopShipments} multi-stop, ${m.counts.locations} locations · duplicate invoice lines ignored: ${m.duplicateInvoiceLinesIgnored}</p>`+
+ `<p><b>Unmapped source values:</b> ${Object.entries(u).map(([k,v])=>`${k}: ${v.length?v.join(', '):'none'}`).join(' · ')}</p><p><b>Required columns:</b></p><ul>${m.fields.map(f=>`<li>${f.file}: ${f.required.join(', ')}</li>`).join('')}</ul><p><b>Sunnybrook field paths (to confirm):</b></p><pre>${JSON.stringify(m.sunnybrookFieldPaths,null,1)}</pre>`}
+$('dl').onclick=()=>{if(!$('customer').value){$('msg').textContent='Select a single customer to export a customer deck.';return}location='/api/deck.pptx?'+params()};
+$('preview').onclick=async()=>{if(!$('customer').value){$('msg').textContent='Select a single customer to preview the deck.';return}
+ const m=await api('/api/deck/preview?'+params());if(m.error){$('msg').textContent=m.error;return}
+ $('pv').innerHTML=`<h3>${m.customer} — ${m.period.from} to ${m.period.to}${m.sample?' <span class="pill sample">SAMPLE DATA</span>':''}</h3><p class="note">Snapshot ${m.snapshot}. ${m.basis}</p><div class="kpis">${m.kpi.map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join('')}</div><p class="note">${[m.coverage,m.incompleteNote,m.excludedNote].filter(Boolean).join(' ')}</p>
+ <p><b>Map:</b> ${m.lanes.filter(l=>l.drawn).length} lane(s) drawn (limit ${m.mapLimit}); ${m.unmatched.length?'unmatched: '+m.unmatched.join('; '):'no unmatched locations'}.</p>
+ <table><tr><th>#</th><th class="l">Lane</th><th class="l">Equip.</th><th>Ship.</th><th>Lbs</th><th>Cases</th><th>Pallets</th><th>Net billed</th><th>$/case</th><th>On map</th></tr>${m.lanes.map(l=>`<tr><td>${l.no}</td><td class="l">${l.name}</td><td class="l">${l.equipment}</td><td>${l.shipments}</td><td>${l.lbs}</td><td>${l.cases}</td><td>${l.pallets}</td><td>${l.billed}</td><td>${l.perCase}</td><td>${l.drawn?'yes':'no'}</td></tr>`).join('')}</table>
+ <p><b>Total:</b> ${m.totalsRow.shipments} shipments · ${m.totalsRow.billed} · ${m.totalsRow.perCase}/case</p><button class="primary" onclick="$('dl').click()">Download PowerPoint</button>`;dlg.showModal()};
+['customer','from','to','equipment','origin','dest','basis'].forEach(id=>$(id).onchange=()=>{if(id!=='origin'&&id!=='dest'){$('origin').value='';$('dest').value=''}sel=null;load()});
+$('ibtn').onclick=async()=>{const f=$('ifile').files[0];if(!f)return;const r=await api('/api/import/'+$('ikind').value,{method:'POST',body:await f.text()});$('iout').textContent=JSON.stringify(r,null,1);await init()};
+$('isample').onclick=async()=>{await api('/api/import/sample',{method:'POST',body:''});await init()};
+init();
+</script></body></html>

@@ -1,0 +1,18 @@
+shipment_id,customer_id,customer_name,status,delivery_date,equipment,origin_city,origin_state,origin_zip,dest_city,dest_state,dest_zip,weight,weight_unit,cases,pallets
+S-1001,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-06,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,38000,lb,500,20
+S-1002,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-09,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,41000,lb,1500,22
+S-1003,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-14,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,36000,lb,,18
+S-1004,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-15,dry_van,Ontario,CA,91761,San Bernardino,CA,92408,22000,lb,800,16
+S-1005,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-20,reefer,Laredo,TX,78041,Los Angeles,CA,90058,42000,lb,1200,22
+S-1006,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-22,reefer,San Bernardino,CA,92408,Sacramento,CA,95815,30000,lb,600,15
+S-1007,C-101,Golden Valley Produce (SAMPLE),delivered,2026-10-27,reefer,Sacramento,CA,95815,Los Angeles,CA,90058,40000,lb,1000,21
+S-1008,C-101,Golden Valley Produce (SAMPLE),canceled,2026-10-28,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,0,lb,300,10
+S-1009,C-101,Golden Valley Produce (SAMPLE),delivered,2026-11-03,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,39000,lb,700,20
+S-1010,C-101,Golden Valley Produce (SAMPLE),delivered,2026-11-05,dry_van,Ontario,CA,91761,San Bernardino,CA,92408,15000,lb,0,10
+S-1011,C-101,Golden Valley Produce (SAMPLE),delivered,2026-11-09,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,20000,lb,400,12
+S-1012,C-101,Golden Valley Produce (SAMPLE),delivered,2026-11-12,reefer,Laredo,TX,78041,Los Angeles,CA,90058,41000,lb,900,21
+S-1013,C-101,Golden Valley Produce (SAMPLE),delivered,2026-11-16,dry_van,Tracy,CA,95376,Los Angeles,CA,90058,24000,lb,300,12
+S-1014,C-101,Golden Valley Produce (SAMPLE),delivered,2026-11-18,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,17000,kg,640,20
+S-2001,C-102,Pacific Fresh Foods (SAMPLE),delivered,2026-10-08,dry_van,Ontario,CA,91761,San Bernardino,CA,92408,20000,lb,900,14
+S-2002,C-102,Pacific Fresh Foods (SAMPLE),delivered,2026-10-19,reefer,Sacramento,CA,95815,San Bernardino,CA,92408,35000,lb,1100,20
+S-2003,C-102,Pacific Fresh Foods (SAMPLE),delivered,2026-11-02,reefer,Laredo,TX,78041,Los Angeles,CA,90058,43000,lb,1300,22
