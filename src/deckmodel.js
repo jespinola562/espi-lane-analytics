@@ -27,7 +27,7 @@ function deckModel(report, opts = {}) {
     incompleteNote: incomplete.length ? `* Sum covers only shipments that reported the quantity (${incomplete.join(', ')}).` : '',
     totalsRow: { billed: money(T.billedCents), perCase: cpc(T.cpc), shipments: T.shipments, lbs: qtyStr(T.lbs), cases: qtyStr(T.cases), pallets: qtyStr(T.pallets) },
     totalsRaw: { billedCents: T.billedCents, eligibleCents: T.eligibleCents, eligibleCases: T.eligibleCases, shipments: T.shipments },
-    lanes, unmatched: report.unmatched,
+    monthly: report.monthly.filter(x => x.cpc != null), lanes, unmatched: report.unmatched,
     excludedNote: T.excludedCents ? `${money(T.excludedCents)} of billed freight is excluded from cost per case because the case count was not reported.` : '',
     laneCount: lanes.length
   };

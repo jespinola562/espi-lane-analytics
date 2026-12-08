@@ -56,7 +56,7 @@ function importShipments(store, text) {
     const w = qty(r.weight); const lbs = w.v == null ? w : { ...w, v: w.v * MAP.weightToLbs[wu] };
     store.shipments.set(r.shipment_id, { id: r.shipment_id, customerId: r.customer_id, customerName: r.customer_name, statusRaw: r.status, status,
       date: r.delivery_date, equipment, o: { ...canon(r.origin_city, r.origin_state), zip: r.origin_zip || '' }, d: { ...canon(r.dest_city, r.dest_state), zip: r.dest_zip || '' },
-      lbs, cases: qty(r.cases), pallets: qty(r.pallets) });
+      lbs, cases: qty(r.cases), pallets: ((q) => q.v > (MAP.maxPalletsPerLoad || 1e9) ? { state: 'invalid', v: null } : q)(qty(r.pallets)) });   // implausible pallet counts are treated as invalid, not summed
     res.imported++;
   });
   store.loadedAt = new Date(); return res;
@@ -195,8 +195,10 @@ function buildReport(store, f = {}) {
   out.sort((a, b) => b.eligibleCases - a.eligibleCases || b.billedCents - a.billedCents || a.key.localeCompare(b.key));
   out.forEach((l, i) => { l.no = i + 1; });          // stable lane number shared by dashboard, map and deck table
   const billedAll = recs.filter(r => r.billing.state === 'billed');
+  const byMonth = new Map(); for (const r of billedAll) { const k = r.date.slice(0, 7); if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(r); }
+  const monthly = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([month, rs]) => { const m = metrics(rs); return { month, shipments: m.shipments, billedCents: m.billedCents, eligibleCents: m.eligibleCents, eligibleCases: m.eligibleCases, cpc: m.cpc }; });
   return { filters: { ...f, basis }, snapshotAt: new Date().toISOString(), source: store.source, basis,
-    totals: metrics(billedAll), lanes: out, shipments: recs,
+    totals: metrics(billedAll), monthly, lanes: out, shipments: recs,
     internal: { pendingBilling: recs.filter(r => r.billing.state === 'pending').length, flagged: recs.filter(r => r.billing.state === 'flagged').length,
       pendingWeight: (() => { const q = q0(); recs.filter(r => r.billing.state === 'pending').forEach(r => qadd(q, r.lbs)); return q; })(),
       excluded }, unmatched: [...unmatched.keys()] };
