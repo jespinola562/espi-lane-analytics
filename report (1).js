@@ -56,7 +56,7 @@ function importShipments(store, text) {
     const w = qty(r.weight); const lbs = w.v == null ? w : { ...w, v: w.v * MAP.weightToLbs[wu] };
     store.shipments.set(r.shipment_id, { id: r.shipment_id, customerId: r.customer_id, customerName: r.customer_name, statusRaw: r.status, status,
       date: r.delivery_date, equipment, o: { ...canon(r.origin_city, r.origin_state), zip: r.origin_zip || '' }, d: { ...canon(r.dest_city, r.dest_state), zip: r.dest_zip || '' },
-      lbs, cases: qty(r.cases), pallets: ((q) => q.v > (MAP.maxPalletsPerLoad || 1e9) ? { state: 'invalid', v: null } : q)(qty(r.pallets)) });   // implausible pallet counts are treated as invalid, not summed
+      lbs, cases: qty(r.cases), pallets: ((q) => q.v > (MAP.maxPalletsPerLoad || 1e9) ? { state: 'invalid', v: null, raw: q.v } : q)(qty(r.pallets)) });   // implausible pallet counts are treated as invalid, not summed
     res.imported++;
   });
   store.loadedAt = new Date(); return res;
