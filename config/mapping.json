@@ -1,5 +1,5 @@
 {
-  "_note": "ASSUMPTIONS - every value here must be confirmed against real Sunnybrook statuses, equipment names and charge types.",
+  "_note": "Verified against 829 real shipments on 2026-12-03. Confirmed by ESPI (Jorge): 'payment processing' and 'accounting review' = delivered; 'inactive' = canceled. Still unconfirmed: credit linkage, other invoice statuses.",
   "required": {
     "shipments": [
       "shipment_id",
@@ -45,7 +45,12 @@
     "voided": "canceled",
     "booked": "open",
     "in_transit": "open",
-    "dispatched": "open"
+    "dispatched": "open",
+    "payment processing": "delivered",
+    "accounting review": "delivered",
+    "inactive": "canceled",
+    "active": "open",
+    "covered": "open"
   },
   "equipmentMap": {
     "reefer": "reefer",
@@ -54,7 +59,12 @@
     "dry van": "dry_van",
     "van": "dry_van",
     "flatbed": "flatbed",
-    "van-liftgate": "dry_van"
+    "van-liftgate": "dry_van",
+    "flatbed hotshot": "flatbed",
+    "air-ride flatbed": "flatbed",
+    "flat or stepdeck": "flatbed",
+    "step or drop deck": "flatbed",
+    "flatbed w tarps": "flatbed"
   },
   "chargeTypeMap": {
     "linehaul": "linehaul",
@@ -67,7 +77,9 @@
     "sales_tax": "tax",
     "credit": "credit",
     "line haul": "linehaul",
-    "fuel surcharge": "fuel"
+    "fuel surcharge": "fuel",
+    "lumper fee": "accessorial",
+    "detention unloading": "accessorial"
   },
   "creditAppliesToMap": {
     "linehaul": "linehaul",
@@ -103,5 +115,6 @@
     "pallets": "shipmentDetails.palletCount",
     "customerCharges": "customerFinancialRates[].{rateTypeName,total}",
     "customerInvoices": "customerInvoiceDocuments[].{id,status,total,sentAt,paidAt,accountingAdjustments}"
-  }
+  },
+  "maxPalletsPerLoad": 60
 }
