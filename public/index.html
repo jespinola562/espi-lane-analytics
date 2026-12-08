@@ -140,7 +140,8 @@ function map(){const svg=$('map'),W=560,H=400,M=16,ls=R.lanes.filter(l=>l.oc&&l.
  let dots='',labels='';
  for(const[n,p]of dests){dots+=`<circle cx="${X(p.lon)}" cy="${Y(p.lat)}" r="5" fill="#3a464e" stroke="#fff" stroke-width="1.5"/>`;labels+=lab(X(p.lon)+4,Y(p.lat)+16,`<tspan font-weight="700">${nm(n)}</tspan>`)}
  [...origs.entries()].sort((p,q)=>q[1].c-p[1].c).forEach(([n,o])=>{dots+=`<circle cx="${X(o.p.lon)}" cy="${Y(o.p.lat)}" r="3" fill="#fff" stroke="#3a464e" stroke-width="1.5"/>`;labels+=lab(X(o.p.lon),Y(o.p.lat),nm(n))});
- farOut.forEach(([x1,y1,,,l])=>{const left=x1<W/2,t=`${nm(l.origin)}, ${l.origin.split(',')[1]||''} · ${l.shipments} loads`.replace(', ,',',');labels+=`<text x="${left?x1+6:x1-6}" y="${y1+(y1<H/2?14:-6)}" text-anchor="${left?'start':'end'}" style="font-weight:600">${t.trim()}</text>`});
+ const fg=new Map();farOut.forEach(f=>{const k=f[4].origin.toUpperCase(),g=fg.get(k);if(g)g[4]={...g[4],shipments:g[4].shipments+f[4].shipments};else fg.set(k,[...f.slice(0,4),{...f[4]}])});
+ [...fg.values()].forEach(([x1,y1,,,l])=>{const left=x1<W/2,t=`${nm(l.origin)}, ${l.origin.split(',')[1]||''} · ${l.shipments} loads`.replace(', ,',',');labels+=`<text x="${left?x1+6:x1-6}" y="${y1+(y1<H/2?14:-6)}" text-anchor="${left?'start':'end'}" style="font-weight:600">${t.trim()}</text>`});
  svg.innerHTML=`<rect width="${W}" height="${H}" fill="var(--sea)"/><path d="${d}" fill="var(--land)" stroke="#9aa7b2" stroke-width=".6"/>`+lanes+dots+bubbles+labels;
  svg.querySelectorAll('.lane').forEach(g=>g.onclick=()=>{sel=g.dataset.k;render()})}
 
@@ -149,7 +150,7 @@ function heads(){const ok=R.lanes.filter(l=>l.cpc!=null&&l.eligibleShipments>=3)
  if(ok.length){const lo=ok.reduce((a,b)=>b.cpc<a.cpc?b:a),hi=ok.reduce((a,b)=>b.cpc>a.cpc?b:a);
   H.push(['Lowest cost per case',`${lo.origin.split(',')[0]} → ${lo.dest.split(',')[0]} <span>${cpc(lo.cpc)}</span>`],['Highest cost per case',`${hi.origin.split(',')[0]} → ${hi.dest.split(',')[0]} <span>${cpc(hi.cpc)}</span>`])}
  const bv=R.lanes.slice().sort((a,b)=>b.shipments-a.shipments)[0];if(bv)H.push(['Busiest lane',`${bv.origin.split(',')[0]} → ${bv.dest.split(',')[0]} <span>${bv.shipments} loads</span>`]);
- const M=R.monthly.filter(m=>m.cpc!=null);if(M.length>1){const a=M[M.length-2],b=M[M.length-1],ch=(b.cpc-a.cpc)/a.cpc*100;H.push(['Latest month vs prior',`${ml(b.month)} ${cpc(b.cpc)} <span>${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(0)}%</span>`])}
+ const cur=R.snapshotAt.slice(0,7),M=R.monthly.filter(m=>m.cpc!=null&&m.month<cur);if(M.length>1){const a=M[M.length-2],b=M[M.length-1],ch=(b.cpc-a.cpc)/a.cpc*100;H.push(['Last full month vs prior',`${ml(b.month)} ${cpc(b.cpc)} <span>${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(0)}%</span>`])}
  $('heads').innerHTML=H.map(([a,b])=>`<div class="head"><small>${a}</small><b>${b}</b></div>`).join('')}
 function axis(max,n){const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw||1))),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw)||p;const t=[];for(let v=0;;v+=st){t.push(v);if(v>=max-st*.001)break}return t}
 function charts(){rank();trend();vol()}
