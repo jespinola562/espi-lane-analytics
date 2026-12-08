@@ -147,7 +147,8 @@ function lane(store, sh) {
   }
   return { o: sh.o, d: sh.d, multi: false, stops: null };
 }
-const label = p => `${p.city}, ${p.state}`;
+const tcase = c => { c = String(c || '').trim(); return (c === c.toUpperCase() || c === c.toLowerCase()) ? c.toLowerCase().replace(/\b[a-z]/g, x => x.toUpperCase()).replace(/\bMc([a-z])/g, (m, x) => 'Mc' + x.toUpperCase()) : c; };
+const label = p => `${tcase(p.city)}, ${p.state}`;
 
 function buildReport(store, f = {}) {
   const basis = f.basis === 'linehaul' ? 'linehaul' : 'allin';
